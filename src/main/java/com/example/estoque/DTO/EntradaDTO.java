@@ -1,27 +1,26 @@
 package com.example.estoque.DTO;
 
 public class EntradaDTO {
-
-    private Long idmaterial;
-    private Long idtipo;
+    private long idMaterial;
     private Integer quantidade;
 
 
-    public Long getIdtipo() {
-        return idtipo;
+    public EntradaDTO() {
     }
 
-    public void setIdtipo(Long idtipo) {
-        this.idtipo = idtipo;
+    public EntradaDTO(long idMaterial, Integer quantidade) {
+        this.idMaterial = idMaterial;
+        this.quantidade = quantidade;
     }
 
-    public Long getIdmaterial() {
-        return idmaterial;
+    public long getIdMaterial() {
+        return idMaterial;
     }
 
-    public void setIdmaterial(Long idmaterial) {
-        this.idmaterial = idmaterial;
+    public void setIdMaterial(long idMaterial) {
+        this.idMaterial = idMaterial;
     }
+
 
     public Integer getQuantidade() {
         return quantidade;
@@ -31,4 +30,3 @@ public class EntradaDTO {
         this.quantidade = quantidade;
     }
 }
-

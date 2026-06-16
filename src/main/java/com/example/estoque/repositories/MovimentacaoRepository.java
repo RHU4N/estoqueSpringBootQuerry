@@ -11,95 +11,79 @@ import java.util.List;
 
 @Repository
 public interface MovimentacaoRepository extends JpaRepository<Movimentacao, Long> {
-
+    //EX 6
     @Query("""
-    SELECT m
-    FROM Movimentacao m
-    WHERE m.tipoMovimentacao.descricao = :descricao
-    ORDER BY m.dtmovimentacao DESC
+SELECT
+    m.material.nome,
+    m.material.unidadeMedida,
+
+    SUM(
+        CASE
+            WHEN m.tipoMovimentacao.descricao = 'Entrada'
+            THEN m.quantidade
+            ELSE 0
+        END
+    ),
+
+    SUM(
+        CASE
+            WHEN m.tipoMovimentacao.descricao = 'Saida'
+            THEN m.quantidade
+            ELSE 0
+        END
+    ),
+
+    SUM(
+        CASE
+            WHEN m.tipoMovimentacao.descricao = 'Entrada'
+            THEN m.quantidade
+            ELSE -m.quantidade
+        END
+    ),
+
+    SUM(
+        CASE
+            WHEN m.tipoMovimentacao.descricao = 'Entrada'
+            THEN (m.quantidade * m.material.valor_unit)
+            ELSE 0
+        END
+    ),
+
+    SUM(
+        CASE
+            WHEN m.tipoMovimentacao.descricao = 'Saida'
+            THEN (m.quantidade * m.material.valor_unit)
+            ELSE 0
+        END
+    )
+
+FROM Movimentacao m
+
+WHERE m.dtmovimentacao
+      BETWEEN :inicio AND :fim
+
+GROUP BY
+    m.material.nome,
+    m.material.unidadeMedida
 """)
-    List<Movimentacao> listarSaidas(@Param("descricao") String descricao);
-
-    @Query(value = """
-
-            SELECT
-        m.nome,
-        m.unidade_medida,
-    
-        SUM(
-            CASE
-                WHEN tm.descricao = 'Entrada'
-                THEN mov.quantidade
-                ELSE 0
-            END
-        ) AS total_entradas,
-    
-        SUM(
-            CASE
-                WHEN tm.descricao = 'Saida'
-                THEN mov.quantidade
-                ELSE 0
-            END
-        ) AS total_saidas,
-    
-        SUM(
-            CASE
-                WHEN tm.descricao = 'Entrada'
-                THEN mov.quantidade
-                ELSE -mov.quantidade
-            END
-        ) AS saldo_periodo,
-    
-        SUM(
-            CASE
-                WHEN tm.descricao = 'Entrada'
-                THEN mov.quantidade * m.valor_unit
-                ELSE 0
-            END
-        ) AS valor_entradas,
-    
-        SUM(
-            CASE
-                WHEN tm.descricao = 'Saida'
-                THEN mov.quantidade * m.valor_unit
-                ELSE 0
-            END
-        ) AS valor_saidas
-    
-    FROM movimentacao mov
-    INNER JOIN material m
-        ON m.idmaterial = mov.idmaterial
-    INNER JOIN tipo_movimentacao tm
-        ON tm.idtipo = mov.idtipo
-    
-    WHERE mov.dt_movimentacao
-          BETWEEN :inicio AND :fim
-    
-    GROUP BY
-        m.idmaterial,
-        m.nome,
-        m.unidade_medida;
-    """, nativeQuery = true)
-    List<Object[]> listarPorPeriodo(
+    List<Object[]> movimentacaoPeriodo(
             @Param("inicio") LocalDateTime inicio,
             @Param("fim") LocalDateTime fim);
 
-    @Query(value = """
-    SELECT
-        m.nome,
-        SUM(mov.quantidade) AS quantidade_saida,
-        SUM(mov.quantidade * m.valor_unit) AS valor_total_saida
-    FROM movimentacao mov
-    INNER JOIN material m
-        ON m.idmaterial = mov.idmaterial
-    INNER JOIN tipo_movimentacao tm
-        ON tm.idtipo = mov.idtipo
-    WHERE tm.descricao = 'Saida'
-      AND mov.dt_movimentacao BETWEEN :inicio AND :fim
-    GROUP BY m.idmaterial, m.nome
-    ORDER BY quantidade_saida DESC
-    """, nativeQuery = true)
+    //EX 7
+    @Query("""
+        SELECT
+            m.material.nome,
+            SUM(m.quantidade),
+            SUM(m.quantidade * m.material.valor_unit)
+        FROM Movimentacao m
+        WHERE m.tipoMovimentacao.descricao = 'Saida'
+        AND m.dtmovimentacao BETWEEN :inicio AND :fim
+        GROUP BY m.material.nome
+        ORDER BY SUM(m.quantidade) DESC
+    """)
     List<Object[]> maiorSaidaPeriodo(
             @Param("inicio") LocalDateTime inicio,
             @Param("fim") LocalDateTime fim);
 }
+

@@ -1,6 +1,5 @@
 package com.example.estoque.controllers;
 
-
 import com.example.estoque.DTO.EntradaDTO;
 import com.example.estoque.entities.Material;
 import com.example.estoque.entities.Movimentacao;
@@ -11,21 +10,24 @@ import com.example.estoque.repositories.TipoMovimentacaoRepository;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 @RestController
 @RequestMapping("/movimentacao")
 public class MovimentacaoController {
 
-    private final TipoMovimentacaoRepository tipoMovimentacaoRepository;
     private final MaterialRepository materialRepository;
     private final MovimentacaoRepository movimentacaoRepository;
+    private final TipoMovimentacaoRepository tipoMovimentacaoRepository;
 
-    public MovimentacaoController(TipoMovimentacaoController tipoMovimentacaoController, TipoMovimentacaoRepository tipoMovimentacaoRepository, MaterialRepository materialRepository, MovimentacaoRepository movimentacaoRepository) {
-        this.tipoMovimentacaoRepository = tipoMovimentacaoRepository;
+    public MovimentacaoController(MaterialRepository materialRepository, MovimentacaoRepository movimentacaoRepository, TipoMovimentacaoRepository tipoMovimentacaoRepository) {
         this.materialRepository = materialRepository;
         this.movimentacaoRepository = movimentacaoRepository;
+        this.tipoMovimentacaoRepository = tipoMovimentacaoRepository;
     }
 
     @PostMapping
@@ -60,34 +62,41 @@ public class MovimentacaoController {
 
     //4. Listar todas as saídas de materiais
     //O sistema deverá listar todas as saídas de materiais, apresentadas em ordem decrescente por data.
-    @GetMapping("/saidas")
-    public List<Movimentacao> getSaidas() {
-        return movimentacaoRepository.listarSaidas("saida");
+    @GetMapping("/saida")
+    public List<Movimentacao> listarSaida() {
+        List<Movimentacao> movimentacoes = movimentacaoRepository.findAll();
+
+        List<Movimentacao> movimentacoesSaida = new ArrayList<>();
+
+        for (Movimentacao movimentacao : movimentacoes) {
+            if (movimentacao.getTipoMovimentacao().getDescricao().equals("Saida")) {
+                movimentacoesSaida.add(movimentacao);
+            }
+        }
+        movimentacoesSaida.sort(
+                Comparator.comparing(
+                        Movimentacao::getDtmovimentacao
+                ).reversed()
+        );
+        return movimentacoesSaida;
     }
 
     //5. Registrar entradas de materiais no estoque
     //O sistema deverá permitir o registro de entradas de materiais no estoque, atualizando a quantidade disponível.
     @PostMapping("/entrada")
-    public Movimentacao entrada(@RequestBody @Valid EntradaDTO dto) {
-        Material m = materialRepository.findById(dto.getIdmaterial()).orElseThrow();
-
+    public Movimentacao saveEntrada(@RequestBody EntradaDTO dto){
+        Material  material = materialRepository.findById(dto.getIdMaterial()).orElseThrow();
+        material.setQuantidade(dto.getQuantidade()+material.getQuantidade());
         TipoMovimentacao entrada = tipoMovimentacaoRepository.findByDescricao("Entrada");
 
-
-        m.setQuantidade(m.getQuantidade() + dto.getQuantidade());
-
-        materialRepository.save(m);
-
+        materialRepository.save(material);
         Movimentacao movimentacao = new Movimentacao();
-
         movimentacao.setDtmovimentacao(LocalDateTime.now());
         movimentacao.setQuantidade(dto.getQuantidade());
-        movimentacao.setMaterial(m);
+        movimentacao.setMaterial(material);
         movimentacao.setTipoMovimentacao(entrada);
 
         return movimentacaoRepository.save(movimentacao);
-
-
     }
 
     //6. Listar movimentações de entrada e saída por período
@@ -103,17 +112,17 @@ public class MovimentacaoController {
     //valor total financeiro das entradas;
     //valor total financeiro das saídas.
     @GetMapping("/periodo")
-    public List<Object[]> listarPorPeriodo(
+    public List<Object[]> periodo(
             @RequestParam LocalDateTime inicio,
             @RequestParam LocalDateTime fim){
 
         return movimentacaoRepository
-                .listarPorPeriodo(inicio, fim);
+                .movimentacaoPeriodo(inicio, fim);
     }
+
 
     //7. Listar os materiais com maior volume de saída no período
     //O sistema deverá listar os materiais com maior volume de saída no período informado, conforme data inicial e data final.
-    //
     //
     //A consulta deverá apresentar os 3 campos obrigatórios, na seguinte ordem:
     //nome do material;
@@ -127,4 +136,5 @@ public class MovimentacaoController {
         return movimentacaoRepository
                 .maiorSaidaPeriodo(inicio, fim);
     }
+
 }

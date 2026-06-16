@@ -23,6 +23,10 @@ public class Material {
 
     @NotNull
     @Column(nullable = false)
+    private String unidadeMedida;
+
+    @NotNull
+    @Column(nullable = false)
     @Positive
     private BigDecimal valor_unit;
 
@@ -31,31 +35,29 @@ public class Material {
     @Min(0)
     private int quantidade;
 
-    @NotNull
-    private String unidadeMedida;
-
     @ManyToOne
     @NotNull
-    @JoinColumn(name = "idcategoria",nullable = false)
+    @JoinColumn(name = "idcategoria", nullable = false)
     private Categoria categoria;
 
 
     public Material() {
     }
 
-
-    public Material(long idmaterial, String nome, String descricao, BigDecimal valor_unit, int quantidade, Categoria categoria) {
+    public Material(long idmaterial, String nome, String descricao, String unidadeMedida, BigDecimal valor_unit, int quantidade, Categoria categoria) {
         this.idmaterial = idmaterial;
         this.nome = nome;
         this.descricao = descricao;
+        this.unidadeMedida = unidadeMedida;
         this.valor_unit = valor_unit;
         this.quantidade = quantidade;
         this.categoria = categoria;
     }
 
-    public Material(String nome, String descricao, BigDecimal valor_unit, int quantidade, Categoria categoria) {
+    public Material(String nome, String descricao, String unidadeMedida, BigDecimal valor_unit, int quantidade, Categoria categoria) {
         this.nome = nome;
         this.descricao = descricao;
+        this.unidadeMedida = unidadeMedida;
         this.valor_unit = valor_unit;
         this.quantidade = quantidade;
         this.categoria = categoria;
@@ -83,6 +85,14 @@ public class Material {
 
     public void setDescricao(String descricao) {
         this.descricao = descricao;
+    }
+
+    public String getUnidadeMedida() {
+        return unidadeMedida;
+    }
+
+    public void setUnidadeMedida(String unidadeMedida) {
+        this.unidadeMedida = unidadeMedida;
     }
 
     public BigDecimal getValor_unit() {

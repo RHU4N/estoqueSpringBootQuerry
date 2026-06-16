@@ -1,6 +1,5 @@
 package com.example.estoque.controllers;
 
-import com.example.estoque.DTO.EntradaDTO;
 import com.example.estoque.entities.Material;
 import com.example.estoque.entities.TipoMovimentacao;
 import com.example.estoque.repositories.MaterialRepository;
@@ -8,6 +7,7 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,13 +45,13 @@ public class MaterialController {
     }
 
     @PutMapping("/{id}")
-    public Material update(@PathVariable Long id, @RequestBody @Valid Material material) {
-        material = materialRepository.findById(id).orElseThrow(() -> new RuntimeException("Material não encontrado"));
-        material.setNome(material.getNome());
-        material.setDescricao(material.getDescricao());
-        material.setValor_unit(material.getValor_unit());
-        material.setQuantidade(material.getQuantidade());
-        material.setCategoria(material.getCategoria());
+    public Material update(@PathVariable Long id, @RequestBody @Valid Material nm) {
+        Material material = materialRepository.findById(id).orElseThrow(() -> new RuntimeException("Material não encontrado"));
+        material.setNome(nm.getNome());
+        material.setDescricao(nm.getDescricao());
+        material.setValor_unit(nm.getValor_unit());
+        material.setQuantidade(nm.getQuantidade());
+        material.setCategoria(nm.getCategoria());
         return materialRepository.save(material);
     }
 
@@ -61,20 +61,24 @@ public class MaterialController {
     }
 
     //1. Listar o valor total por categoria do material
-    //O sistema deverá listar o valor total por categoria do material
-    @GetMapping("/valor-cat")
-    public Map<String,Double> getValorCat() {
+    //O sistema deverá listar o valor total por categoria do material, considerando:
+    //quantidade registrada;
+    //valor unitário;
+    //categoria do material.
+    @GetMapping("/porCat")
+    public Map<String, Double> valorCat() {
+
         List<Material> materials = materialRepository.findAll();
+        Map<String, Double> result = new HashMap<>();
 
-        Map<String,Double> result = new HashMap<>();
+        for (Material material : materials) {
+            String cat = material.getCategoria().getNome_cat();
 
-        for (Material m : materials) {
-            String cat = m.getCategoria().getNome_cat();
-            BigDecimal valor = m.getValor_unit()
-                    .multiply(BigDecimal.valueOf(m.getQuantidade()));
+            BigDecimal valor = material.getValor_unit().multiply(BigDecimal.valueOf(material.getQuantidade()));
+            result.put(cat, valor.doubleValue());
 
-            result.put(cat, result.getOrDefault(cat,0.0)+valor.doubleValue());
         }
+
         return result;
     }
 
@@ -83,12 +87,38 @@ public class MaterialController {
     //limite mínimo: 0;
     //limite máximo: 100.
     //Também deverá ser apresentado o percentual de nível atingido no estoque.
-    @GetMapping("/limites")
-    public List<Object[]> verificarLimites(){
-        return materialRepository.verificarLimites();
+    @GetMapping("/limite")
+    public List<Map<String, Object>> limite() {
+        List<Material> materials = materialRepository.findAll();
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        for (Material material : materials) {
+            Map<String, Object> item = new HashMap<>();
+
+            String nome = material.getNome() == null ? "" : material.getNome();
+            int qtd = material.getQuantidade();
+            item.put("nome", nome);
+            item.put("quantidade", qtd);
+
+            double perc = (qtd / 100.0)*100;
+            item.put("percentual", perc+"%");
+
+            if(material.getQuantidade() > 0 && material.getQuantidade() <= 20) {
+                item.put("status", "MINIMO");
+            }
+            else if(material.getQuantidade() >= 100){
+                item.put("status", "MAXIMO");
+            }
+            else{
+                item.put("status", "NORMAL");
+            }
+
+            result.add(item);
+
+        }
+
+        return result;
     }
-
-
 
 
 }
