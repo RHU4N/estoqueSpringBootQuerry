@@ -8,9 +8,9 @@ import com.example.estoque.repositories.MaterialRepository;
 import com.example.estoque.repositories.MovimentacaoRepository;
 import com.example.estoque.repositories.TipoMovimentacaoRepository;
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -86,7 +86,14 @@ public class MovimentacaoController {
     @PostMapping("/entrada")
     public Movimentacao saveEntrada(@RequestBody EntradaDTO dto){
         Material  material = materialRepository.findById(dto.getIdMaterial()).orElseThrow();
-        material.setQuantidade(dto.getQuantidade()+material.getQuantidade());
+        if (dto.getQuantidade()+material.getQuantidade() > 100){
+            throw new RuntimeException(
+                    "Quantidade máxima de estoque excedida"
+            );
+        }else{
+            material.setQuantidade(dto.getQuantidade()+material.getQuantidade());
+        }
+
         TipoMovimentacao entrada = tipoMovimentacaoRepository.findByDescricao("Entrada");
 
         materialRepository.save(material);
